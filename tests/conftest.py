@@ -11,14 +11,38 @@ import os
 os.environ["DATABASE_PATH"] = ":memory:"
 os.environ["LOG_LEVEL"] = "WARNING"
 
+from dataclasses import replace  # noqa: E402
+
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.main import create_app  # noqa: E402
-from app.repository import SQLiteLinkRepository  # noqa: E402
+from app.repository import Link, LinkRepository, SQLiteLinkRepository  # noqa: E402
 from app.service import LinkService  # noqa: E402
 
 BASE_URL = "https://sho.rt"
+
+
+class FakeLinkRepository(LinkRepository):
+    """repository ปลอมที่เก็บลิงก์ใน dict เร็วเพราะไม่แตะดิสก์ แต่ไม่ได้ทดสอบ SQL จริง"""
+
+    def __init__(self):
+        self.links: dict[str, Link] = {}
+
+    def add(self, link: Link) -> None:
+        # เก็บสำเนา เพื่อให้พฤติกรรมเหมือนฐานข้อมูลจริงที่แก้ object ภายนอกแล้วไม่กระทบข้อมูลที่เก็บ
+        self.links[link.code] = replace(link)
+
+    def get(self, code: str) -> Link | None:
+        link = self.links.get(code)
+        return replace(link) if link else None
+
+    def increment_clicks(self, code: str) -> None:
+        if code in self.links:
+            self.links[code].clicks += 1
+
+    def ping(self) -> None:
+        pass
 
 
 @pytest.fixture
@@ -28,9 +52,17 @@ def repo(tmp_path):
 
 
 @pytest.fixture
-def service(repo):
-    """service ตัวจริงที่ต่อกับ repository ชั่วคราว"""
-    return LinkService(repo, BASE_URL)
+def fast_service():
+    """service ที่ต่อกับ FakeLinkRepository (เก็บใน dict)"""
+    return LinkService(FakeLinkRepository(), BASE_URL)
+
+
+@pytest.fixture(params=["sqlite", "fake"])
+def service(request):
+    """service ที่ต่อกับ repository ทั้งของจริงและของปลอม test ของ service จึงรันสองรอบ"""
+    if request.param == "fake":
+        return request.getfixturevalue("fast_service")
+    return LinkService(request.getfixturevalue("repo"), BASE_URL)
 
 
 @pytest.fixture
