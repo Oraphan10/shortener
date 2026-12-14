@@ -26,6 +26,12 @@ def test_create_rejects_bad_url_with_422(client):
     assert "http:// หรือ https://" in res.json()["detail"]
 
 
+def test_create_rejects_too_long_url_with_422(client):
+    res = create(client, "https://example.com/" + "a" * 2048)
+    assert res.status_code == 422
+    assert "2048" in res.json()["detail"]
+
+
 def test_redirect_307_and_count_click(client):
     code = create(client).json()["code"]
 

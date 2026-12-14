@@ -23,6 +23,13 @@ def test_create_rejects_non_http_url(service, url):
         service.create(url)
 
 
+def test_create_rejects_url_longer_than_2048(service):
+    base = "https://example.com/"
+    service.create(base + "a" * (2048 - len(base)))  # ยาว 2048 พอดี ต้องผ่าน
+    with pytest.raises(InvalidUrlError, match="2048"):
+        service.create(base + "a" * (2049 - len(base)))
+
+
 def test_new_code_has_six_allowed_characters(service):
     code = service.create("https://example.com").code
     assert len(code) == CODE_LENGTH
