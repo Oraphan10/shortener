@@ -8,6 +8,7 @@ from app.repository import Link, LinkRepository
 
 ALPHABET = string.ascii_letters + string.digits  # ตัวอักษรที่ใช้สร้างรหัสลิงก์
 CODE_LENGTH = 6
+MAX_URL_LENGTH = 2048  # ความยาว URL สูงสุดที่เบราว์เซอร์และเซิร์ฟเวอร์ส่วนใหญ่รองรับ
 
 
 class InvalidUrlError(Exception):
@@ -28,10 +29,7 @@ class LinkService:
 
     def create(self, url: str) -> Link:
         """ตรวจ URL แล้วสร้างลิงก์ใหม่"""
-        if not url.startswith(("http://", "https://")):
-            raise InvalidUrlError("URL ต้องขึ้นต้นด้วย http:// หรือ https://")
-        if len(url) > 2048:
-            raise InvalidUrlError("URL ต้องยาวไม่เกิน 2048 ตัวอักษร")
+        self._validate_url(url)
         link = Link(
             code=self._new_code(),
             url=url,
@@ -56,6 +54,14 @@ class LinkService:
     def check_storage(self) -> None:
         """ใช้โดย /healthz: โยน exception ถ้าที่เก็บข้อมูลใช้งานไม่ได้"""
         self.repo.ping()
+
+    @staticmethod
+    def _validate_url(url: str) -> None:
+        """โยน InvalidUrlError ถ้า URL ใช้ไม่ได้"""
+        if not url.startswith(("http://", "https://")):
+            raise InvalidUrlError("URL ต้องขึ้นต้นด้วย http:// หรือ https://")
+        if len(url) > MAX_URL_LENGTH:
+            raise InvalidUrlError(f"URL ต้องยาวไม่เกิน {MAX_URL_LENGTH} ตัวอักษร")
 
     def _new_code(self) -> str:
         """สุ่มรหัสยาว 6 ตัวอักษร ถ้าบังเอิญซ้ำกับที่มีอยู่ก็สุ่มใหม่"""
