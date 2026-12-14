@@ -1,18 +1,32 @@
-# Dockerfile รุ่นแรกของแอปลิงก์สั้น: ใช้งานได้ แต่ยังไม่ดีพอสำหรับ production
-# ลอง build และดูขนาดก่อน:  docker build -t shortener:start . && docker image ls shortener
-#
-# TODO 7: เปลี่ยนเป็น multi-stage (ดูใบงาน)
-#   - stage แรก "builder": สร้าง venv ที่ /opt/venv แล้ว pip install --no-cache-dir -r requirements.txt
-#   - stage ที่สอง: FROM python:3.12-slim อีกครั้ง แล้ว COPY --from=builder /opt/venv /opt/venv
-#     คัดลอกเฉพาะโฟลเดอร์ app/ (ไม่ต้องเอา tests/ หรือ .venv ของเครื่องเข้า image)
-# TODO 8: สร้าง user ธรรมดา (เช่น useradd --uid 10001 app) แล้วใช้คำสั่ง USER ให้แอปไม่รันด้วย root
-#   อย่าลืมโฟลเดอร์ที่ user นี้เขียนไฟล์ SQLite ได้ (เช่น /app/data) และตั้ง DATABASE_PATH ให้ชี้ไปที่นั่น
-# TODO 9: เพิ่ม HEALTHCHECK ที่เรียก http://127.0.0.1:8000/healthz (image นี้ไม่มี curl ใช้ python แทน)
-# TODO 10: สร้างไฟล์ .dockerignore ไม่ให้ส่ง .venv, .env, *.db, __pycache__, tests/ เข้า build context
+# Dockerfile แบบ multi-stage ของแอปลิงก์สั้น
+#   stage 1 (builder): ติดตั้ง dependency ลง venv ที่ /opt/venv
+#   stage 2 (runtime): คัดลอกเฉพาะ venv กับโค้ดแอปมา ไม่มี cache ของ pip และไฟล์ที่ไม่จำเป็น
+# build:  docker build -t shortener:ch04 .
 
+# ===== stage 1: builder =====
+FROM python:3.12-slim AS builder
+RUN python -m venv /opt/venv
+# คัดลอก requirements.txt ก่อนโค้ด แก้แค่โค้ดแล้ว layer ที่ติดตั้งแพ็กเกจยังใช้ cache ได้
+COPY requirements.txt .
+RUN /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
+
+# ===== stage 2: runtime (image ที่ได้จริง) =====
 FROM python:3.12-slim
+
+# ไม่เขียนไฟล์ .pyc, พิมพ์ log ออก stdout ทันที และให้หา uvicorn ใน venv เจอ
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH"
+# แอปแบบ SQLite เขียนไฟล์ในโฟลเดอร์ที่ user app เป็นเจ้าของ
+ENV DATABASE_PATH=/app/data/links.db
+RUN useradd --create-home --uid 10001 app \
+    && mkdir -p /app/data \
+    && chown app:app /app/data
 WORKDIR /app
-COPY . .
-RUN pip install -r requirements.txt
+COPY --from=builder /opt/venv /opt/venv
+COPY app/ ./app/
+USER app
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

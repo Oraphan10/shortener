@@ -5,21 +5,27 @@
 
 import time
 
+import redis
 from fastapi import FastAPI, Request
 
 from app.api import links, web
 from app.config import Settings, load_settings
 from app.logging_setup import setup_logging
-from app.repository import LinkRepository, SQLiteLinkRepository
+from app.repository import LinkRepository, RedisLinkRepository, SQLiteLinkRepository
 from app.service import LinkService
 
 
 def create_repository(settings: Settings) -> LinkRepository:
     """เลือกที่เก็บข้อมูลตาม env var STORAGE (sqlite หรือ redis)"""
-    # TODO 5: ถ้า settings.storage == "redis" ให้สร้าง client แล้วคืน RedisLinkRepository(client)
-    #   client = redis.Redis.from_url(settings.redis_url, decode_responses=True,
-    #                                 socket_connect_timeout=2, socket_timeout=2)
-    #   (ต้อง import redis และ RedisLinkRepository ที่ด้านบนของไฟล์ด้วย)
+    if settings.storage == "redis":
+        # from_url ยังไม่ต่อ Redis จริง จะต่อเมื่อใช้คำสั่งแรก timeout 2 วินาทีให้ /healthz ไม่ค้างนาน
+        client = redis.Redis.from_url(
+            settings.redis_url,
+            decode_responses=True,
+            socket_connect_timeout=2,
+            socket_timeout=2,
+        )
+        return RedisLinkRepository(client)
     return SQLiteLinkRepository(settings.database_path)
 
 
