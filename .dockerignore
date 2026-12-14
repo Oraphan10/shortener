@@ -1,0 +1,15 @@
+# รายการไฟล์ที่ docker build ไม่ต้องส่งเข้า build context
+# ทำให้ build เร็วขึ้น image เล็กลง และกันไม่ให้ความลับ (.env) หลุดเข้าไปใน image
+.venv
+__pycache__/
+*.pyc
+*.db
+.env
+.git
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+tests/
+Dockerfile
+compose.yaml
