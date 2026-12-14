@@ -12,9 +12,9 @@ os.environ["DATABASE_PATH"] = ":memory:"
 os.environ["LOG_LEVEL"] = "WARNING"
 
 import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402, F401  (ใช้ใน fixture client)
+from fastapi.testclient import TestClient  # noqa: E402
 
-from app.main import create_app  # noqa: E402, F401  (ใช้ใน fixture client)
+from app.main import create_app  # noqa: E402
 from app.repository import SQLiteLinkRepository  # noqa: E402
 from app.service import LinkService  # noqa: E402
 
@@ -36,9 +36,8 @@ def service(repo):
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     """TestClient ยิง HTTP เข้าแอปได้โดยไม่ต้องเปิดพอร์ตจริง"""
-    # TODO 1: ใช้ monkeypatch.setenv ตั้ง DATABASE_PATH ให้ชี้ไปที่ไฟล์ใน tmp_path
-    #         และตั้ง BASE_URL เป็นค่าคงที่ BASE_URL ข้างบน
-    # TODO 2: สร้างแอปใหม่ด้วย create_app() แล้วครอบด้วย TestClient(...)
-    #         ใช้ with ... as c: แล้ว yield c เพื่อให้ปิดแอปเรียบร้อยเมื่อจบ test
-    # ระหว่างที่ยังไม่ได้ทำ test ที่ใช้ client จะถูกข้าม (skipped) ลบบรรทัดนี้เมื่อทำเสร็จ
-    pytest.skip("TODO: fixture client ยังไม่เสร็จ")
+    # ต้องตั้ง env ก่อน create_app() เพราะแอปอ่าน config ตอนถูกสร้าง
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "api.db"))
+    monkeypatch.setenv("BASE_URL", BASE_URL)
+    with TestClient(create_app()) as c:
+        yield c

@@ -1,8 +1,8 @@
 """integration test ของชั้น repository กับ SQLite จริง (ไฟล์ชั่วคราวจาก tmp_path)"""
 
-import sqlite3  # noqa: F401  (ใช้ในข้อ 9 ลบคอมเมนต์นี้เมื่อเขียนเสร็จ)
+import sqlite3
 
-import pytest  # noqa: F401  (ใช้ในข้อ 9 ลบคอมเมนต์นี้เมื่อเขียนเสร็จ)
+import pytest
 
 from app.repository import Link
 
@@ -17,14 +17,18 @@ def test_add_then_get_returns_same_link(repo):
     assert repo.get("abc123") == make_link()
 
 
-# TODO 7: test_get_unknown_code_returns_none
-#   repo.get ของรหัสที่ไม่มีต้องคืน None
+def test_get_unknown_code_returns_none(repo):
+    assert repo.get("nope00") is None
 
 
-# TODO 8: test_increment_clicks
-#   add ลิงก์ แล้ว increment_clicks สองครั้ง จำนวนคลิกต้องเป็น 2
+def test_increment_clicks(repo):
+    repo.add(make_link())
+    repo.increment_clicks("abc123")
+    repo.increment_clicks("abc123")
+    assert repo.get("abc123").clicks == 2
 
 
-# TODO 9: test_ping_fails_when_database_is_broken
-#   เปลี่ยน repo.path ให้ชี้ไปที่ "โฟลเดอร์" str(tmp_path) แทนไฟล์
-#   แล้วตรวจว่า repo.ping() โยน sqlite3.Error
+def test_ping_fails_when_database_is_broken(repo, tmp_path):
+    repo.path = str(tmp_path)  # ชี้ไปที่โฟลเดอร์ ไม่ใช่ไฟล์ฐานข้อมูล
+    with pytest.raises(sqlite3.Error):
+        repo.ping()
