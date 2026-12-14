@@ -30,6 +30,8 @@ class LinkService:
         """ตรวจ URL แล้วสร้างลิงก์ใหม่"""
         if not url.startswith(("http://", "https://")):
             raise InvalidUrlError("URL ต้องขึ้นต้นด้วย http:// หรือ https://")
+        if len(url) > 2048:
+            raise InvalidUrlError("URL ต้องยาวไม่เกิน 2048 ตัวอักษร")
         link = Link(
             code=self._new_code(),
             url=url,
