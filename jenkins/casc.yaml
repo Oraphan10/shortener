@@ -42,6 +42,7 @@ jobs:
           }
         }
       }
+  # job ตัวอย่าง: pipeline ที่ดึง Jenkinsfile จาก repo ของแอป
   - script: |
       pipelineJob('shortener-ci') {
         definition {
