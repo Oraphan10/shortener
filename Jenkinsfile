@@ -20,18 +20,13 @@ pipeline {
 
     stages {
         stage('Checkout') {
-            steps {
+                        steps {
                 script {
                     def scmVars = checkout scm
-                    // TODO 3: เก็บรหัส commit แบบสั้น 7 ตัวไว้ใน env.GIT_SHORT
-                    //         แล้วตั้ง env.IMAGE_TAG = "<เลข build>-<รหัส commit สั้น>"
                     env.GIT_SHORT = scmVars.GIT_COMMIT.substring(0, 7)
                     env.IMAGE_TAG = "${env.BUILD_NUMBER}-${env.GIT_SHORT}"
-                    
-                    env.GIT_SHORT = scmVars.GIT_COMMIT[0..6]
-                    env.IMAGE_TAG = "${BUILD_NUMBER}-${env.GIT_SHORT}"
-                    echo "ดึงโค้ด commit ${scmVars.GIT_COMMIT} แล้ว"
                 }
+                echo "จะ build image ${IMAGE_NAME}:${IMAGE_TAG}"
             }
         }
 
