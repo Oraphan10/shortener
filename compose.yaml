@@ -16,11 +16,12 @@ services:
       LOG_LEVEL: INFO
     depends_on:
       redis:
-        condition: service_healthy
+        condition: service_healthy  # รอให้ Redis ตอบ PING ได้ก่อน แล้วจึงเปิดแอป
     restart: unless-stopped
 
   redis:
     image: redis:8-alpine
+    # --appendonly yes: บันทึกทุกคำสั่งเขียนลงดิสก์ (/data) ข้อมูลไม่หายเมื่อ container ถูกสร้างใหม่
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis-data:/data
@@ -30,6 +31,7 @@ services:
       timeout: 3s
       retries: 5
     restart: unless-stopped
+    # ไม่เปิดพอร์ต 6379 ออกนอกเครื่อง: มีแค่แอปใน network เดียวกันที่ต้องคุยกับ Redis
 
 volumes:
-  redis-data:
+  redis-data:  # named volume: Docker ดูแลที่เก็บให้ ลบด้วย docker compose down -v เท่านั้น

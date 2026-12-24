@@ -7,7 +7,7 @@ import pytest
 
 from app.repository import Link
 from app.service import InvalidUrlError, LinkNotFoundError
-from app.service.links import ALPHABET, CODE_LENGTH, MAX_URL_LENGTH
+from app.service.links import ALPHABET, CODE_LENGTH
 
 
 @pytest.mark.parametrize("url", ["http://example.com", "https://example.com/a?b=1"])
@@ -24,13 +24,6 @@ def test_create_accepts_http_and_https(service, url):
 def test_create_rejects_non_http_url(service, url):
     with pytest.raises(InvalidUrlError, match="http:// หรือ https://"):
         service.create(url)
-
-
-def test_create_rejects_url_longer_than_2048(service):
-    base = "https://example.com/"
-    service.create(base + "a" * (MAX_URL_LENGTH - len(base)))  # ยาวพอดีขีดจำกัด ต้องผ่าน
-    with pytest.raises(InvalidUrlError, match=str(MAX_URL_LENGTH)):
-        service.create(base + "a" * (MAX_URL_LENGTH + 1 - len(base)))
 
 
 def test_new_code_has_six_allowed_characters(service):

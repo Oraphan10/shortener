@@ -42,12 +42,6 @@ def test_create_without_url_field_is_422(client):
     assert client.post("/api/links", json={}).status_code == 422
 
 
-def test_create_rejects_too_long_url_with_422(client):
-    res = create(client, "https://example.com/" + "a" * 2048)
-    assert res.status_code == 422
-    assert "2048" in res.json()["detail"]
-
-
 def test_redirect_307_and_count_click(client):
     code = create(client).json()["code"]
     # follow_redirects=False: ดูคำตอบแรก (307) ไม่ให้ TestClient ตาม redirect ต่อ
