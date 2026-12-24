@@ -31,15 +31,30 @@ pipeline {
         }
 
         stage('Lint') {
-            // TODO 4: รัน stage นี้ใน container python:3.12-slim (agent docker + reuseNode true)
+            agent{
+                docker{
+                    image 'python:3.12-slim'
+                    reuseNode true
+                }
+            }
             steps {
-                // TODO 5: สร้าง venv ชื่อ .venv ติดตั้ง requirements-dev.txt แล้วรัน ruff check และ ruff format --check
+                sh '''
+                    python -m venv .venv
+                    .venv/bin/pip install -r requirements-dev.txt
+                    .venv/bin/ruff check
+                    .venv/bin/ruff format --check
+                '''
                 echo 'TODO: lint ด้วย ruff'
             }
         }
 
         stage('Test') {
-            // TODO 6: ใช้ agent แบบเดียวกับ stage Lint
+            agent{
+                docker{
+                    image 'python:3.12-slim'
+                    reuseNode true
+                }
+            }
             steps {
                 // TODO 7: รัน pytest ให้เขียนผลเป็น JUnit XML ที่ reports/junit.xml และ coverage ที่ reports/coverage.xml
                 echo 'TODO: test ด้วย pytest'
