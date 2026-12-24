@@ -60,7 +60,7 @@ pipeline {
                 echo 'TODO: test ด้วย pytest'
             }
             post {
-                aways{
+                always{
                     junit 'reports/junit.xml'
                     archiveArtifacts artifacts: 'reports/coverage.xml', allowEmptyArchive: true
                 }
@@ -70,7 +70,7 @@ pipeline {
         stage('Build Image') {
             steps {
                 // TODO 9: docker build แล้วติด tag ${IMAGE_NAME}:${IMAGE_TAG}
-                
+
                 echo 'TODO: build image'
             }
         }
