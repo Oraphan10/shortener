@@ -56,16 +56,21 @@ pipeline {
                 }
             }
             steps {
-                // TODO 7: รัน pytest ให้เขียนผลเป็น JUnit XML ที่ reports/junit.xml และ coverage ที่ reports/coverage.xml
+                sh 'rm -rf reports && .venv/bin/pytest --junitxml=reports/junit.xml --cov-report=xml:reports/coverage.xml'
                 echo 'TODO: test ด้วย pytest'
             }
-            // TODO 8: เพิ่ม post { always { ... } } เรียก junit กับ reports/junit.xml
-            //         และ archiveArtifacts ไฟล์ reports/coverage.xml
+            post {
+                aways{
+                    junit 'reports/junit.xml'
+                    archiveArtifacts artifacts: 'reports/coverage.xml', allowEmptyArchive: true
+                }
+            }
         }
 
         stage('Build Image') {
             steps {
                 // TODO 9: docker build แล้วติด tag ${IMAGE_NAME}:${IMAGE_TAG}
+                
                 echo 'TODO: build image'
             }
         }
